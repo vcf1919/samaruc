@@ -41,7 +41,8 @@
       d.classList.add('js');
       try {
         var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!reduce && !sessionStorage.getItem('samaruc:intro')) d.classList.add('intro');
+        if (reduce) d.classList.add('reduced');
+        else if (!sessionStorage.getItem('samaruc:intro')) d.classList.add('intro');
       } catch (e) {}
     })();
   </script>
@@ -144,7 +145,7 @@
   </header>
 
   <!-- Menú móvil a pantalla completa -->
-  <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menú" hidden>
+  <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menú" data-lenis-prevent hidden>
     <div class="menu__inner">
       <ol class="menu__list">
         <li><a href="#trabajos"><span class="menu__num">01</span>Trabajos</a></li>
@@ -228,7 +229,7 @@
         <div class="hero__text">
           <h1 class="hero__title" id="hero-title">
             <span class="label hero__eyebrow">Estudio de tatuaje y piercing</span>
-            <span class="hero__display"><span class="hero__line">Tinta y metal</span> <span class="hero__line">en Catarroja<span class="dot">.</span></span></span>
+            <span class="hero__display"><span class="hw" style="--d:0"><span>Tinta</span></span> <span class="hw" style="--d:1"><span>y</span></span> <span class="hw" style="--d:2"><span>metal</span></span> <span class="hw" style="--d:3"><span>en</span></span> <span class="hw" style="--d:4"><span>Catarroja<span class="dot">.</span></span></span></span>
           </h1>
           <p class="hero__sub">Japonés, neotradicional y realismo con Abel Alcoy. Piercing con Karol. Más de 20&nbsp;años en Catarroja.</p>
           <div class="hero__ctas">
@@ -266,6 +267,7 @@
     <!-- ============ DOS MUNDOS ============ -->
     <section class="worlds" id="mundos" data-theme="dark" aria-label="Dos oficios: tatuaje y piercing">
       <a class="world world--tinta" href="#trabajos" data-world="tinta">
+        <span class="world__inner">
         <span class="world__media">
           <img src="img/trabajos/04-serpiente-pierna-japones-800.webp" srcset="img/trabajos/04-serpiente-pierna-japones-480.webp 480w, img/trabajos/04-serpiente-pierna-japones-800.webp 800w, img/trabajos/04-serpiente-pierna-japones-1200.webp 1200w, img/trabajos/04-serpiente-pierna-japones-1600.webp 1600w" sizes="(min-width: 1024px) 65vw, 100vw" width="1102" height="1471" loading="lazy" decoding="async" alt="Pierna completa con serpientes naranjas y verdes, flores de cerezo y nubes: tatuaje japonés de Abel Alcoy.">
         </span>
@@ -276,8 +278,10 @@
           <span class="world__line">Japonés, neotradicional, realismo y biomecánico. Piezas grandes, hechas con calma.</span>
           <span class="world__go">Ver trabajos <span aria-hidden="true">→</span></span>
         </span>
+        </span>
       </a>
       <a class="world world--metal" href="#piercing" data-world="metal">
+        <span class="world__inner">
         <span class="world__media">
           <img src="img/piercing/01-nostril-mama-e-hija-800.webp" srcset="img/piercing/01-nostril-mama-e-hija-480.webp 480w, img/piercing/01-nostril-mama-e-hija-800.webp 800w, img/piercing/01-nostril-mama-e-hija-1200.webp 1200w, img/piercing/01-nostril-mama-e-hija-1600.webp 1600w" sizes="(min-width: 1024px) 65vw, 100vw" width="1102" height="1471" loading="lazy" decoding="async" alt="Madre e hija, frente a frente y sonriendo, con un nostril igual en la nariz. Piercing de Karol.">
         </span>
@@ -287,6 +291,7 @@
           <span class="world__sub">Piercing con Karol</span>
           <span class="world__line">Body piercing, tooth gems y joyería. Te acompañamos hasta que cura.</span>
           <span class="world__go">Ver piercing <span aria-hidden="true">→</span></span>
+        </span>
         </span>
       </a>
     </section>
@@ -392,7 +397,7 @@
               <span class="pcard__num">02</span>
               <div class="pcard__body">
                 <h3 class="pcard__title">Diseño y presupuesto</h3>
-                <p>Abel dibuja tu pieza para tu piel y te damos el presupuesto antes de empezar.</p>
+                <p>Cada pieza se presupuesta según tamaño, zona y detalle. Abel la dibuja para tu piel y te damos el presupuesto antes de empezar.</p>
                 <p class="pcard__note">Señal para reservar: <span class="ph">[SEÑAL]</span></p>
               </div>
             </div>
@@ -836,7 +841,7 @@
               <p>Carrer Asturias, 4 · 46470 Catarroja</p>
             </div>
           </div>
-          <p class="map__credit">Mapa: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
+          <p class="map__credit"><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · Datos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
         </div>
         <div class="visit__info">
           <p class="label section-num">09 — Visítanos</p>
@@ -930,7 +935,7 @@
   <a class="fab" href="#cita" aria-hidden="true" tabindex="-1">Pide cita</a>
 
   <!-- Visor a pantalla completa -->
-  <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Visor de trabajos" hidden>
+  <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Visor de trabajos" data-lenis-prevent hidden>
     <div class="viewer__stage">
       <figure class="viewer__figure">
         <img class="viewer__img" alt="">
