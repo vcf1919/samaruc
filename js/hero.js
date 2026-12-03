@@ -1,18 +1,23 @@
 /* Hero «Así nace un tatuaje»
    Un trabajo real de Abel nace con el scroll: 01 Plantilla · 02 Línea · 03 Sombra · 04 Color.
 
-   - WebGL (por defecto): los bordes (Sobel sobre la luminancia, con un desenfoque previo) y el ruido se
-     calculan UNA vez en una textura. En cada fotograma solo se mezclan capas. Se dibuja solo mientras el
-     hero está en pantalla y cambia algo.
+   - WebGL (por defecto): las líneas (diferencia de dos desenfoques gaussianos de la luminancia, que saca los
+     trazos oscuros como un calco) y el ruido se calculan UNA vez en una textura. En cada fotograma solo se
+     mezclan capas. Se dibuja solo mientras el hero está en pantalla y cambia algo.
    - Alternativa (sin WebGL, movimiento reducido o dispositivo lento): cuatro fotogramas generados una vez
      con canvas 2D que se funden por pasos.
    - Para probar un modo concreto: ?hero=webgl o ?hero=fallback */
 import { reduced, lowEnd, modest, params, desktopMQ, clamp, qs, qsa, onIdle } from './env.js';
 import { onScroll, onRefresh, scrollToY } from './scroll.js';
 
-/* Elipse que contiene el tatuaje en la foto (coordenadas de imagen 0–1, y hacia arriba): centro y radios.
-   Las líneas de plantilla y de tinta se limitan a esta zona; si se cambia la foto del hero, ajústala. */
-const MASK = [0.45, 0.49, 0.4, 0.52];
+/* Contorno del tatuaje en la foto del hero: puntos [x, y] de 0 a 1 desde la esquina superior izquierda.
+   La plantilla y la tinta solo se dibujan dentro (con el borde difuminado), así no salen la pierna ni el
+   fondo. Si cambias la foto del hero, redibuja este contorno. */
+const TATTOO = [
+  [0.135, 0.19], [0.16, 0.15], [0.23, 0.12], [0.3, 0.108], [0.68, 0.108], [0.715, 0.14], [0.728, 0.31],
+  [0.74, 0.5], [0.765, 0.64], [0.79, 0.74], [0.745, 0.81], [0.64, 0.875], [0.52, 0.935], [0.39, 0.92],
+  [0.305, 0.835], [0.24, 0.69], [0.215, 0.52], [0.19, 0.38], [0.15, 0.27],
+];
 const POS_Y = 0.42; // object-position vertical del hero (igual que en el CSS)
 const STEP_P = [0.2, 0.49, 0.74, 1]; // estado que se muestra al pulsar cada paso (modo sin scroll)
 
@@ -33,24 +38,27 @@ precision mediump float;
 varying vec2 vUv;
 `;
 
-/* Pasada 1: luminancia con desenfoque gaussiano 3×3 (≈ 1,5 px) */
+/* Pasada 1: luminancia con desenfoque gaussiano 3×3 (σ ≈ 1 px a 600 px de ancho) */
 const FRAG_BLUR = HEAD + `
 uniform sampler2D uImg;
 uniform vec2 uTexel;
+uniform float uScale;
 float L(vec2 p) { return dot(texture2D(uImg, p).rgb, vec3(0.299, 0.587, 0.114)); }
 void main() {
-  vec2 o = uTexel * 1.25;
+  vec2 o = uTexel * 1.25 * uScale;
   float s = L(vUv) * 4.0;
   s += (L(vUv + vec2(o.x, 0.0)) + L(vUv - vec2(o.x, 0.0)) + L(vUv + vec2(0.0, o.y)) + L(vUv - vec2(0.0, o.y))) * 2.0;
   s += L(vUv + o) + L(vUv - o) + L(vUv + vec2(o.x, -o.y)) + L(vUv + vec2(-o.x, o.y));
   gl_FragColor = vec4(vec3(s / 16.0), 1.0);
 }`;
 
-/* Pasada 2: R = borde (Sobel), G = luminancia suavizada, B y A = ruido fractal (frente de aguja y zonas de color) */
+/* Pasada 2: R = trazo (desenfoque ancho menos desenfoque fino: positivo sobre las líneas oscuras), G = luminancia
+   suavizada, B y A = ruido fractal (frente de la aguja y zonas de color) */
 const FRAG_DATA = HEAD + `
 uniform sampler2D uBlur;
 uniform vec2 uTexel;
 uniform vec2 uAspect;
+uniform float uScale;
 float L(vec2 p) { return texture2D(uBlur, p).r; }
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -78,30 +86,29 @@ float fbm(vec2 p) {
   return v;
 }
 void main() {
-  vec2 t = uTexel;
-  float tl = L(vUv + vec2(-t.x, t.y));
-  float tc = L(vUv + vec2(0.0, t.y));
-  float tr = L(vUv + vec2(t.x, t.y));
-  float ml = L(vUv + vec2(-t.x, 0.0));
-  float mr = L(vUv + vec2(t.x, 0.0));
-  float bl = L(vUv + vec2(-t.x, -t.y));
-  float bc = L(vUv + vec2(0.0, -t.y));
-  float br = L(vUv + vec2(t.x, -t.y));
-  float gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
-  float gy = (tl + 2.0 * tc + tr) - (bl + 2.0 * bc + br);
-  float e = sqrt(gx * gx + gy * gy);
+  float c0 = L(vUv);
+  float big = 0.0;
+  float ws = 0.0;
+  for (int j = -3; j <= 3; j++) {
+    for (int i = -3; i <= 3; i++) {
+      vec2 o = vec2(float(i), float(j)) * 1.5;
+      float w = exp(-dot(o, o) / 11.52);
+      big += L(vUv + o * uTexel * uScale) * w;
+      ws += w;
+    }
+  }
+  float dog = big / ws - c0;
   vec2 q = vUv * uAspect;
-  gl_FragColor = vec4(clamp(e * 1.6, 0.0, 1.0), L(vUv), fbm(q * 6.0), fbm(q * 2.2 + 17.3));
+  gl_FragColor = vec4(clamp(dog * 4.0, 0.0, 1.0), c0, fbm(q * 6.0), fbm(q * 2.2 + 17.3));
 }`;
 
 /* Composición de cada fotograma */
 const FRAG_MAIN = HEAD + `
 uniform sampler2D uImg;
 uniform sampler2D uData;
+uniform sampler2D uMask;
 uniform vec2 uRes;
 uniform vec4 uCover;
-uniform vec4 uMask;
-uniform vec2 uSmudge;
 uniform float uP;
 uniform float uIntro;
 uniform float uDpr;
@@ -120,13 +127,13 @@ void main() {
   vec2 iuv = vUv * uCover.xy + uCover.zw;
   vec3 col = texture2D(uImg, iuv).rgb;
   vec4 d = texture2D(uData, iuv);
-  float edge = d.r;
+  float dog = d.r * 0.25;
   float blum = d.g;
   float n1 = d.b;
   float n2 = d.a;
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
 
-  float tmask = 1.0 - smoothstep(0.72, 1.0, length((iuv - uMask.xy) / uMask.zw));
+  float tmask = smoothstep(0.15, 0.85, texture2D(uMask, iuv).r);
 
   float aspect = uRes.x / uRes.y;
   vec2 sp = vec2(vUv.x, 1.0 - vUv.y);
@@ -138,29 +145,26 @@ void main() {
   float pG = clamp((uP - 0.5) / 0.25, 0.0, 1.0);
   float pC = clamp((uP - 0.75) / 0.25, 0.0, 1.0);
 
-  /* 01 Plantilla: piel limpia (la foto, muy pálida) y líneas violetas algo corridas */
+  /* 01 Plantilla: piel limpia (la foto, muy pálida) y líneas violetas finas, con un leve corrido */
   float ghost = mix(0.07, 0.15, pS);
   vec3 c = PAPER * (1.0 - ghost * (1.0 - blum));
   float appear = smoothstep(n1 - 0.12, n1 + 0.04, uIntro * 1.3 - 0.15);
-  float eS = texture2D(uData, iuv + uSmudge).r;
-  float st = smoothstep(0.14, 0.46, edge) * (0.78 + 0.22 * n1);
-  float stG = smoothstep(0.2, 0.6, eS) * 0.38;
-  float stencil = max(st, stG) * tmask * appear * mix(0.84, 1.0, pS);
+  float st = smoothstep(0.026, 0.1, dog) * (0.8 + 0.2 * n1);
+  float bleed = smoothstep(0.014, 0.05, dog) * 0.16;
+  float stencil = max(st, bleed) * tmask * appear * mix(0.86, 1.0, pS);
 
   /* 02 Línea: el frente de la aguja (máscara de ruido fractal en diagonal) convierte el violeta en tinta negra */
   float frontL = pL * 1.32 - 0.16;
   float gl = g + (n1 - 0.5) * 0.3;
   float inked = 1.0 - smoothstep(frontL - 0.012, frontL + 0.012, gl);
-  float dark = 1.0 - smoothstep(0.1, 0.27, blum);
-  float crisp = smoothstep(0.32, 0.58, edge);
-  float lineM = clamp(max(dark, crisp * 0.9), 0.0, 1.0) * tmask;
+  float lineM = smoothstep(0.018, 0.065, dog) * tmask;
   c = mix(c, VIOLET, stencil * (1.0 - inked * 0.94));
   c = mix(c, INK, lineM * inked);
 
   /* 03 Sombra: los grises (foto en escala de grises, en multiplicar) entran con un tramado tipo Bayer */
   float h = (1.0 - sp.y) * 0.75 + (1.0 - sp.x) * 0.25 + (n2 - 0.5) * 0.45;
   float frontG = pG * 1.7 - 0.25;
-  float fill = clamp((frontG - h) / 0.2, 0.0, 1.0);
+  float fill = clamp((frontG - h) / 0.13, 0.0, 1.0);
   float bay = bayer8(gl_FragCoord.xy / (uDpr * 2.0));
   float shadeM = step(bay + 0.002, fill);
   vec3 grayT = vec3(lum) * vec3(1.02, 1.0, 0.97) + 0.02;
@@ -168,7 +172,7 @@ void main() {
 
   /* 04 Color: entra por zonas con otro frente orgánico; al 100 % queda la foto original intacta */
   float zc = n2 * 0.7 + g * 0.3 + (n1 - 0.5) * 0.06;
-  float frontC = pC * 1.36 - 0.18;
+  float frontC = pC * 0.95 + 0.06;
   float colM = 1.0 - smoothstep(frontC - 0.025, frontC + 0.025, zc);
   c = mix(c, col, colM);
   if (uP > 0.9985) c = col;
@@ -176,7 +180,7 @@ void main() {
   /* Punto de luz de la aguja, con un temblor mínimo (posición calculada en la CPU) */
   vec2 dn = (sp - uNeedle.xy) * vec2(aspect, 1.0);
   float r2 = dot(dn, dn);
-  c += vec3(1.0, 0.9, 0.8) * (exp(-r2 / 0.00012) * 0.85 + exp(-r2 / 0.0022) * 0.16) * uNeedle.z;
+  c += vec3(1.0, 0.9, 0.8) * (exp(-r2 / 0.00009) * 0.85 + exp(-r2 / 0.0009) * 0.12) * uNeedle.z;
 
   /* Brillo de tinta recién hecha: una banda especular cruza una vez al terminar */
   if (uShine >= 0.0) {
@@ -371,6 +375,92 @@ export function initHero() {
     .catch(() => hero.classList.add('hero--static'));
 }
 
+/* Máscara del tatuaje: el contorno TATTOO relleno en un lienzo pequeño (proporción de la foto) y difuminado
+   con dos pasadas de caja. Blanco dentro, negro fuera. */
+function tattooMask(nw, nh) {
+  const w = 120;
+  const h = Math.max(1, Math.round((w * nh) / nw));
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.fillStyle = '#000';
+  x.fillRect(0, 0, w, h);
+  x.fillStyle = '#fff';
+  x.beginPath();
+  TATTOO.forEach(([px, py], i) => (i ? x.lineTo(px * w, py * h) : x.moveTo(px * w, py * h)));
+  x.closePath();
+  x.fill();
+  const im = x.getImageData(0, 0, w, h);
+  const d = im.data;
+  let v = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) v[i] = d[i * 4];
+  for (let k = 0; k < 2; k++) v = boxBlur(v, w, h, 3);
+  for (let i = 0; i < w * h; i++) {
+    const j = i * 4;
+    d[j] = d[j + 1] = d[j + 2] = v[i];
+    d[j + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  return c;
+}
+
+/* Desenfoque de caja separable (radio r) sobre un array de w × h */
+function boxBlur(src, w, h, r) {
+  const tmp = new Float32Array(w * h);
+  const out = new Float32Array(w * h);
+  const n = 2 * r + 1;
+  for (let y = 0; y < h; y++) {
+    const o = y * w;
+    for (let x = 0; x < w; x++) {
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += src[o + Math.min(w - 1, Math.max(0, x + k))];
+      tmp[o + x] = s / n;
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) {
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += tmp[Math.min(h - 1, Math.max(0, y + k)) * w + x];
+      out[y * w + x] = s / n;
+    }
+  }
+  return out;
+}
+
+/* Desenfoque gaussiano separable (sigma en píxeles) sobre un array de w × h */
+function gaussBlur(src, w, h, sigma) {
+  const r = Math.max(1, Math.ceil(sigma * 3));
+  const k = new Float32Array(2 * r + 1);
+  let sum = 0;
+  for (let i = -r; i <= r; i++) sum += k[i + r] = Math.exp(-(i * i) / (2 * sigma * sigma));
+  for (let i = 0; i < k.length; i++) k[i] /= sum;
+  const tmp = new Float32Array(w * h);
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const o = y * w;
+    for (let x = 0; x < w; x++) {
+      let s = 0;
+      for (let i = -r; i <= r; i++) {
+        const xx = x + i;
+        s += src[o + (xx < 0 ? 0 : xx >= w ? w - 1 : xx)] * k[i + r];
+      }
+      tmp[o + x] = s;
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let s = 0;
+      for (let i = -r; i <= r; i++) {
+        const yy = y + i;
+        s += tmp[(yy < 0 ? 0 : yy >= h ? h - 1 : yy) * w + x] * k[i + r];
+      }
+      out[y * w + x] = s;
+    }
+  }
+  return out;
+}
+
 function imageReady(img) {
   return new Promise((resolve, reject) => {
     if (img.complete && img.naturalWidth) return resolve();
@@ -455,6 +545,7 @@ function createWebGLRenderer(stage, img, { dpr, strict, onFail }) {
   const nh = img.naturalHeight;
   const dw = Math.min(nw, window.innerWidth < 768 ? 600 : 760);
   const dh = Math.round((dw * nh) / nw);
+  const scale = dw / 600; // los desenfoques se miden a 600 px de ancho para que el trazo sea igual en cualquier tamaño
   function target(tex) {
     const fb = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
@@ -474,6 +565,7 @@ function createWebGLRenderer(stage, img, { dpr, strict, onFail }) {
   gl.bindTexture(gl.TEXTURE_2D, imgTex);
   gl.uniform1i(pBlur.u.uImg, 0);
   gl.uniform2f(pBlur.u.uTexel, 1 / dw, 1 / dh);
+  gl.uniform1f(pBlur.u.uScale, scale);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbData);
@@ -482,6 +574,7 @@ function createWebGLRenderer(stage, img, { dpr, strict, onFail }) {
   gl.uniform1i(pData.u.uBlur, 0);
   gl.uniform2f(pData.u.uTexel, 1 / dw, 1 / dh);
   gl.uniform2f(pData.u.uAspect, dw / dh, 1);
+  gl.uniform1f(pData.u.uScale, scale);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -489,17 +582,23 @@ function createWebGLRenderer(stage, img, { dpr, strict, onFail }) {
   gl.deleteFramebuffer(fbData);
   gl.deleteTexture(blurTex);
 
+  // Contorno del tatuaje (pequeño y difuminado; el filtrado lineal lo suaviza al ampliarlo)
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  const maskTex = texture(0, 0, tattooMask(nw, nh));
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+
   // Composición
   gl.useProgram(pMain.p);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, imgTex);
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(gl.TEXTURE_2D, dataTex);
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, maskTex);
   const U = pMain.u;
   gl.uniform1i(U.uImg, 0);
   gl.uniform1i(U.uData, 1);
-  gl.uniform4f(U.uMask, MASK[0], MASK[1], MASK[2], MASK[3]);
-  gl.uniform2f(U.uSmudge, 1.6 / dw, -1.2 / dh);
+  gl.uniform1i(U.uMask, 2);
 
   stage.appendChild(canvas);
 
@@ -513,6 +612,7 @@ function createWebGLRenderer(stage, img, { dpr, strict, onFail }) {
   let cur = dpr;
   let cssW = 1;
   let cssH = 1;
+  let cover = [1, 1, 0, 0];
   function resize() {
     const r = stage.getBoundingClientRect();
     cssW = Math.max(1, r.width);
@@ -533,6 +633,7 @@ function createWebGLRenderer(stage, img, { dpr, strict, onFail }) {
       sx = sa / ia;
       ox = (1 - sx) * 0.5;
     }
+    cover = [sx, sy, ox, oy];
     gl.useProgram(pMain.p);
     gl.uniform4f(U.uCover, sx, sy, ox, oy);
     gl.uniform2f(U.uRes, canvas.width, canvas.height);
@@ -577,13 +678,13 @@ function createWebGLRenderer(stage, img, { dpr, strict, onFail }) {
       else shineStart = 0;
     }
 
-    // Aguja: recorre el frente de un lado a otro, con un temblor mínimo
+    // Aguja: recorre el frente de un lado a otro (solo sobre el ancho del tatuaje), con un temblor mínimo
     let nx = 0, ny = 0, nz = 0;
     if (needleA > 0) {
       const k = (cssW / cssH) * 0.6;
       const F = (pL * 1.32 - 0.16) * (k + 1);
-      const x0 = Math.max(0, (F - 1) / k);
-      const x1 = Math.min(1, F / k);
+      const x0 = Math.max(0, (F - 1) / k, (0.22 - cover[2]) / cover[0]);
+      const x1 = Math.min(1, F / k, (0.74 - cover[2]) / cover[0]);
       if (x1 > x0) {
         const s = 0.5 + 0.4 * Math.sin(now * 0.0021) + 0.08 * Math.sin(now * 0.0057);
         nx = x0 + (x1 - x0) * s + Math.sin(now * 0.061) * 0.0016;
@@ -654,7 +755,7 @@ function createWebGLRenderer(stage, img, { dpr, strict, onFail }) {
 function createFramesRenderer(stage, img, initialStep) {
   const nw = img.naturalWidth;
   const nh = img.naturalHeight;
-  const W = Math.min(nw, 760);
+  const W = Math.min(nw, window.innerWidth < 768 ? 600 : 760);
   const H = Math.round((W * nh) / nw);
   const work = document.createElement('canvas');
   work.width = W;
@@ -667,31 +768,16 @@ function createFramesRenderer(stage, img, initialStep) {
   const lum = new Float32Array(N);
   for (let i = 0, j = 0; i < N; i++, j += 4) lum[i] = (0.299 * src[j] + 0.587 * src[j + 1] + 0.114 * src[j + 2]) / 255;
 
-  const bl = new Float32Array(N);
-  for (let y = 0; y < H; y++) {
-    const ym = (y > 0 ? y - 1 : 0) * W;
-    const yc = y * W;
-    const yp = (y < H - 1 ? y + 1 : y) * W;
-    for (let x = 0; x < W; x++) {
-      const xm = x > 0 ? x - 1 : 0;
-      const xp = x < W - 1 ? x + 1 : x;
-      bl[yc + x] =
-        (4 * lum[yc + x] + 2 * (lum[yc + xm] + lum[yc + xp] + lum[ym + x] + lum[yp + x]) + lum[ym + xm] + lum[ym + xp] + lum[yp + xm] + lum[yp + xp]) / 16;
-    }
-  }
+  // Trazo: desenfoque ancho menos desenfoque fino (como en WebGL)
+  const s = W / 600;
+  const g1 = gaussBlur(lum, W, H, 1.0 * s);
+  const g2 = gaussBlur(lum, W, H, 2.6 * s);
 
-  const edge = new Float32Array(N);
-  for (let y = 1; y < H - 1; y++) {
-    for (let x = 1; x < W - 1; x++) {
-      const i = y * W + x;
-      const tl = bl[i - W - 1], tc = bl[i - W], tr = bl[i - W + 1];
-      const ml = bl[i - 1], mr = bl[i + 1];
-      const bL = bl[i + W - 1], bc = bl[i + W], br = bl[i + W + 1];
-      const gx = tr + 2 * mr + br - (tl + 2 * ml + bL);
-      const gy = bL + 2 * bc + br - (tl + 2 * tc + tr);
-      edge[i] = Math.min(1, Math.sqrt(gx * gx + gy * gy) * 1.6);
-    }
-  }
+  // Contorno del tatuaje a tamaño completo (el lienzo amplía la máscara pequeña con suavizado)
+  ctx.clearRect(0, 0, W, H);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(tattooMask(nw, nh), 0, 0, W, H);
+  const md = ctx.getImageData(0, 0, W, H).data;
 
   const a = ctx.createImageData(W, H);
   const b = ctx.createImageData(W, H);
@@ -700,29 +786,22 @@ function createFramesRenderer(stage, img, initialStep) {
   const PAPER = [246, 242, 236];
   const VIO = [91, 79, 163];
   const INK = [19, 18, 17];
-  for (let y = 0; y < H; y++) {
-    const my = (1 - y / H - MASK[1]) / MASK[3];
-    for (let x = 0; x < W; x++) {
-      const i = y * W + x;
-      const j = i * 4;
-      const mx = (x / W - MASK[0]) / MASK[2];
-      const tm = 1 - smooth(0.72, 1, Math.sqrt(mx * mx + my * my));
-      const e = edge[i];
-      const eS = x > 1 && y > 0 ? edge[i - W - 2] : 0;
-      const st = Math.max(smooth(0.14, 0.46, e) * 0.9, smooth(0.2, 0.6, eS) * 0.38) * tm;
-      const dark = 1 - smooth(0.1, 0.27, bl[i]);
-      const lm = Math.min(1, Math.max(dark, smooth(0.32, 0.58, e) * 0.9)) * tm;
-      const baseA = 1 - 0.12 * (1 - bl[i]);
-      const baseB = 1 - 0.14 * (1 - bl[i]);
-      for (let c = 0; c < 3; c++) {
-        const pa = PAPER[c] * baseA;
-        A[j + c] = pa + (VIO[c] - pa) * st;
-        const pb = PAPER[c] * baseB;
-        B[j + c] = pb + (INK[c] - pb) * lm;
-      }
-      A[j + 3] = 255;
-      B[j + 3] = 255;
+  for (let i = 0; i < N; i++) {
+    const j = i * 4;
+    const tm = smooth(0.15, 0.85, md[j] / 255);
+    const dog = g2[i] - g1[i];
+    const st = Math.max(smooth(0.026, 0.1, dog) * 0.9, smooth(0.014, 0.05, dog) * 0.16) * tm;
+    const lm = smooth(0.018, 0.065, dog) * tm;
+    const baseA = 1 - 0.12 * (1 - g1[i]);
+    const baseB = 1 - 0.14 * (1 - g1[i]);
+    for (let c = 0; c < 3; c++) {
+      const pa = PAPER[c] * baseA;
+      A[j + c] = pa + (VIO[c] - pa) * st;
+      const pb = PAPER[c] * baseB;
+      B[j + c] = pb + (INK[c] - pb) * lm;
     }
+    A[j + 3] = 255;
+    B[j + 3] = 255;
   }
 
   const mk = (data) => {
