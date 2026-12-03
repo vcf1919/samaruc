@@ -180,6 +180,7 @@ small { font-size: 0.78em; }
   font-family: var(--f-text); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
   background: var(--hueso); color: var(--tinta); padding: 7px 10px; border-radius: 2px;
 }
+.nw { white-space: nowrap; }
 .pending-tag--inline { position: static; display: inline-block; margin-left: 10px; background: var(--tinta); color: var(--hueso); vertical-align: 1px; font-size: 10px; padding: 4px 8px; }
 
 /* ---------- Logotipo (máscara SVG, se colorea con currentColor) ---------- */
@@ -351,7 +352,7 @@ small { font-size: 0.78em; }
    ========================================================================== */
 .hero { position: relative; background-color: var(--hueso); }
 .hero__sticky { position: relative; display: flex; flex-direction: column; padding-top: var(--nav-h); }
-.hero__sticky::after { content: ''; display: block; flex: none; height: 130vh; } /* recorrido del efecto en móvil */
+.hero__sticky::after { content: ''; display: block; flex: none; height: 180vh; } /* recorrido del efecto en móvil (fijado unos 180vh) */
 .hero__text { position: relative; padding: 12px var(--pad) 22px; }
 .hero__title { font-weight: inherit; }
 .hero__eyebrow { display: block; margin-bottom: 10px; color: var(--suave); font-size: 11px; }
@@ -416,7 +417,7 @@ small { font-size: 0.78em; }
   .hero__steps-list button { flex-direction: row; gap: 8px; font-size: 12px; }
 }
 @media (min-width: 1024px) {
-  .hero { height: 300vh; }
+  .hero { height: 340vh; } /* fijado unos 240vh */
   .hero__sticky { position: sticky; top: 0; height: 100vh; min-height: 640px; display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); padding-top: 0; }
   .hero__sticky::after { display: none; }
   .hero__text { display: flex; flex-direction: column; justify-content: center; padding: calc(var(--nav-h) + 4vh) 32px 10vh var(--pad); }
@@ -705,6 +706,9 @@ small { font-size: 0.78em; }
 }
 
 .piercing__grid { display: grid; gap: 56px; margin-bottom: clamp(56px, 8vw, 110px); }
+.karol-ph { position: relative; width: min(100%, 340px); aspect-ratio: 4 / 5; margin: 0 0 34px; background: var(--mortero); display: grid; place-items: center; overflow: hidden; }
+.karol-ph img { width: 46%; height: auto; opacity: 0.22; }
+.karol-ph.frame--placeholder::after { border-color: var(--linea-fuerte); }
 .piercing__voice .lede { font-size: clamp(22px, 2.3vw, 30px); line-height: 1.3; }
 .piercing__voice-sign { margin: 18px 0 30px; color: var(--suave); }
 .plist__title { color: var(--suave); padding-bottom: 14px; border-bottom: 1px solid var(--linea-fuerte); }
@@ -947,7 +951,8 @@ small { font-size: 0.78em; }
 .visit__info > .btn { justify-self: start; }
 .visit__map { position: relative; }
 .map { position: relative; width: 100%; height: 78vw; max-height: 560px; min-height: 380px; background: var(--mortero); overflow: hidden; }
-.map__gl { position: absolute; inset: 0; }
+/* Más específico que .maplibregl-map (position: relative), que llega después con la hoja de MapLibre */
+.map > .map__gl { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map__fallback { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; color: var(--oxido); font-weight: 600; font-size: 15px; text-align: center; }
 .map__fallback-emblem { width: 72px; }
 .map.is-ready .map__fallback { opacity: 0; transition: opacity 0.6s; pointer-events: none; }
@@ -989,8 +994,8 @@ small { font-size: 0.78em; }
 .footer .label { color: var(--suave-osc); margin-bottom: 12px; }
 .footer__nav { display: grid; align-content: start; gap: 6px; }
 .footer__nav a, .footer__col a { width: fit-content; position: relative; }
-.footer__col p { font-size: 15px; line-height: 1.6; }
-.footer__col p + p { margin-top: 8px; }
+.footer__col p:not(.label) { font-size: 15px; line-height: 1.6; }
+.footer__col p:not(.label) + p { margin-top: 8px; }
 .footer__legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; margin-top: 56px; padding-top: 22px; padding-bottom: 22px; border-top: 1px solid var(--linea-osc); font-size: 13px; color: var(--suave-osc); }
 .footer__legal a { text-decoration: underline; text-underline-offset: 3px; }
 .footer__credit a { color: var(--hueso); font-weight: 600; }

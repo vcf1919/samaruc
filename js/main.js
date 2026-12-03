@@ -158,22 +158,58 @@ function initWorlds() {
 /* ---------- Revelado de imágenes (clip-path + zoom 1,08 → 1) ---------- */
 function initReveals() {
   const els = qsa('.reveal-img');
-  if (!motion || !('IntersectionObserver' in window)) {
+  if (!motion) {
     els.forEach((el) => el.classList.add('is-in'));
     return;
   }
-  const io = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((en) => {
-        if (en.isIntersecting) {
-          en.target.classList.add('is-in');
-          io.unobserve(en.target);
-        }
-      });
-    },
-    { rootMargin: '0px 0px -8% 0px', threshold: 0.1 }
-  );
-  els.forEach((el) => io.observe(el));
+  /* Sin IntersectionObserver a propósito: el elemento empieza recortado del todo (clip-path) y Chrome
+     lo da por invisible, así que el observador no avisaría nunca. Se mira su posición al hacer scroll. */
+  /* Por el mismo motivo, la carga diferida del navegador no pediría la foto hasta que se abre el recorte:
+     se pide antes (a unas dos pantallas) y el revelado espera a que esté lista, para no destapar una caja vacía. */
+  let pending = els.slice();
+  let queued = false;
+  const primed = new WeakSet();
+  const reveal = (el) => {
+    const img = el.querySelector('img');
+    if (!img || (img.complete && img.naturalWidth)) return el.classList.add('is-in');
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      el.classList.add('is-in');
+    };
+    img.addEventListener('load', go, { once: true });
+    img.addEventListener('error', go, { once: true });
+    setTimeout(go, 1500);
+  };
+  const check = () => {
+    queued = false;
+    const vh = window.innerHeight;
+    pending = pending.filter((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0) return true;
+      if (!primed.has(el) && r.top < vh * 2.2) {
+        primed.add(el);
+        el.querySelectorAll('img[loading="lazy"]').forEach((img) => {
+          img.loading = 'eager';
+        });
+      }
+      if (r.top < vh * 0.92 && r.bottom > 0) {
+        reveal(el);
+        return false;
+      }
+      return true;
+    });
+  };
+  const schedule = () => {
+    if (!queued && pending.length) {
+      queued = true;
+      requestAnimationFrame(check);
+    }
+  };
+  onScroll(schedule);
+  onRefresh(schedule);
+  window.addEventListener('resize', schedule);
 }
 
 /* ---------- Titulares que entran línea a línea (máscara + desplazamiento) ---------- */
@@ -389,6 +425,15 @@ function initFab() {
       update(window.scrollY);
     });
     qsa('#cita, .final, body > footer').forEach((el) => io.observe(el));
+    // También se aparta cuando otro botón de la página pasa por la franja de abajo, para no taparlo
+    const band = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => (en.isIntersecting ? blocking.add(en.target) : blocking.delete(en.target)));
+        update(window.scrollY);
+      },
+      { rootMargin: '-80% 0px 0px 0px' }
+    );
+    qsa('main .btn').forEach((el) => band.observe(el));
   }
   onScroll(update);
 }

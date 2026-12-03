@@ -1,0 +1,45 @@
+# Cabeceras para Cloudflare Pages (https://developers.cloudflare.com/pages/configuration/headers/)
+# Si varias reglas coinciden con una ruta, Cloudflare las combina.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; upgrade-insecure-requests
+
+# Fuentes: no cambian nunca
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Fotos y logotipos: una semana (al cambiar las fotos por las originales, los nombres no cambian)
+/img/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/css/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/js/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+# La galería se lee de aquí: cinco minutos para que las piezas nuevas salgan enseguida
+/data/*
+  Cache-Control: public, max-age=300
+  X-Robots-Tag: noindex
+
+/og-image.jpg
+  Cache-Control: public, max-age=86400
+
+/favicon.svg
+  Cache-Control: public, max-age=86400
+
+# Originales y herramientas: se publican con el repositorio, pero no deben aparecer en Google
+/assets/*
+  X-Robots-Tag: noindex
+
+/scripts/*
+  X-Robots-Tag: noindex
+
+/README.md
+  X-Robots-Tag: noindex
