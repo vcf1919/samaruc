@@ -1,0 +1,126 @@
+{
+  "_como_anadir": "Copia un bloque, cambia los datos y guarda. «archivo» es la ruta dentro de assets/ sin extensión (después ejecuta scripts/optimizar-imagenes.py). «estilos» admite: japones, neotradicional, realismo, biomecanico, lettering. «color» es «color» o «negro y gris». El orden de la lista es el orden de la galería.",
+  "trabajos": [
+    {
+      "numero": "01",
+      "archivo": "trabajos/01-hannya-japones",
+      "titulo": "Hannya",
+      "estilo": "japonés",
+      "estilos": ["japones"],
+      "zona": "pierna",
+      "color": "color",
+      "alt": "Hannya japonés a color en la pierna: máscara naranja con cuernos, colmillos y nubes en gris.",
+      "enlace": "https://www.instagram.com/abel_samaruc/p/DYjVGJNIIpx/"
+    },
+    {
+      "numero": "02",
+      "archivo": "trabajos/02-oni-japones",
+      "titulo": "Oni",
+      "estilo": "japonés",
+      "estilos": ["japones"],
+      "zona": "brazo",
+      "color": "color",
+      "alt": "Oni japonés verde con cuerno, cejas naranjas y melena en espirales, tatuado en el brazo.",
+      "enlace": "https://www.instagram.com/abel_samaruc/p/DQjaMFwCFwy/"
+    },
+    {
+      "numero": "03",
+      "archivo": "trabajos/03-dragon-pierna-japones",
+      "titulo": "Dragón",
+      "estilo": "japonés",
+      "estilos": ["japones"],
+      "zona": "pierna completa",
+      "color": "color",
+      "alt": "Dragón japonés verde con escamas y llamas rojas que recorre la pierna completa, del muslo al tobillo.",
+      "enlace": "https://www.instagram.com/abel_samaruc/p/DgC0Q7EiFfd/"
+    },
+    {
+      "numero": "04",
+      "archivo": "trabajos/04-serpiente-pierna-japones",
+      "titulo": "Serpiente",
+      "estilo": "japonés",
+      "estilos": ["japones"],
+      "zona": "pierna completa",
+      "color": "color",
+      "alt": "Serpientes naranjas y verdes con flores de cerezo y nubes en una pierna completa, estilo japonés.",
+      "enlace": "https://www.instagram.com/abel_samaruc/p/DdCJOBbCLKP/"
+    },
+    {
+      "numero": "05",
+      "archivo": "trabajos/05-jorogumo-neotradicional",
+      "titulo": "Jorōgumo",
+      "estilo": "neotradicional",
+      "estilos": ["neotradicional"],
+      "zona": "antebrazo",
+      "color": "color",
+      "alt": "Jorōgumo neotradicional en el antebrazo: mujer araña de piel verde, ojos amarillos y telaraña.",
+      "enlace": "https://www.instagram.com/abel_samaruc/p/DfP1DTfiPJa/"
+    },
+    {
+      "numero": "06",
+      "archivo": "trabajos/06-biomecanico-torso",
+      "titulo": "Biomecánico",
+      "estilo": "biomecánico",
+      "estilos": ["biomecanico"],
+      "zona": "torso y cuello",
+      "color": "color",
+      "alt": "Biomecánico en torso y cuello, en grises con detalles rojos, que cubre el pecho y el abdomen.",
+      "enlace": "https://www.instagram.com/abel_samaruc/p/DYbrHKAoBQY/"
+    },
+    {
+      "numero": "07",
+      "archivo": "trabajos/07-vikingo-manga-realismo",
+      "titulo": "Vikingo",
+      "estilo": "realismo con oro",
+      "estilos": ["realismo"],
+      "zona": "manga completa",
+      "color": "negro y gris",
+      "alt": "Manga completa realista en negro y gris: vikingo de barba larga con diadema y detalles en oro, y plumas.",
+      "enlace": "https://www.instagram.com/samaructattoo/p/DgAHPx_AHGw/"
+    },
+    {
+      "numero": "08",
+      "archivo": "trabajos/08-fear-chicano-realismo",
+      "titulo": "«Fear no one»",
+      "estilo": "realismo chicano",
+      "estilos": ["realismo", "lettering"],
+      "zona": "brazo",
+      "color": "negro y gris",
+      "alt": "Retrato realista chicano en el brazo: chica riendo con gorro y lettering «Fear no one».",
+      "enlace": "https://www.instagram.com/samaructattoo/p/DdL2amlgAiE/"
+    },
+    {
+      "numero": "09",
+      "archivo": "trabajos/09-manga-floral-realismo",
+      "titulo": "Manga floral",
+      "estilo": "realismo",
+      "estilos": ["realismo"],
+      "zona": "manga completa",
+      "color": "negro y gris",
+      "alt": "Manga completa realista en negro y gris con un león, lirios, rosas y mariposas, del hombro a la mano.",
+      "enlace": "https://www.instagram.com/samaructattoo/p/Dc_PdJ7AP9k/"
+    },
+    {
+      "numero": "10",
+      "archivo": "trabajos/10-espartano-realismo",
+      "titulo": "Espartano",
+      "estilo": "realismo",
+      "estilos": ["realismo"],
+      "zona": "antebrazo",
+      "color": "negro y gris",
+      "alt": "Espartano con casco y gladiador luchando con un león, realismo en negro y gris en el antebrazo.",
+      "enlace": "https://www.instagram.com/samaructattoo/p/DZvHMJ8A57o/"
+    },
+    {
+      "numero": "11",
+      "archivo": "trabajos/11-libelula-color",
+      "titulo": "Libélula",
+      "estilo": "color",
+      "estilos": [],
+      "zona": "antebrazo",
+      "color": "color",
+      "alt": "Libélula a color con alas en tonos verdes y rosados, tatuada en el antebrazo.",
+      "enlace": "https://www.instagram.com/samaructattoo/p/DavSacHMI1V/"
+    }
+  ]
+}
