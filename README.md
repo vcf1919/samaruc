@@ -25,7 +25,7 @@ Mientras sea demo, `index.html` lleva `<meta name="robots" content="noindex">`. 
 
 - Quita esa línea de `index.html`.
 - Cambia `https://samaruc.pages.dev/` por el dominio final en `og:url`, `og:image` y el JSON-LD (están en el `<head>` de `index.html`). La vista previa de WhatsApp usa `og-image.jpg`.
-- Si cambia el enlace de la ficha de Google, actualízalo en `index.html` (busca `google.com/maps`).
+- Los enlaces a la ficha de Google son una búsqueda en Google Maps («Tattoo Samaruc Catarroja»). Cámbialos por el enlace exacto de la ficha: busca `google.com/maps` en `index.html`.
 
 ## Añadir trabajos a la galería
 
