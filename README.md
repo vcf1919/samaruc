@@ -11,7 +11,7 @@ data/trabajos.json  piezas de la galería
 img/                fotos optimizadas (WebP) y logotipos en SVG
 assets/             fotos de origen (capturas de 1102 px) y referencias del logo
 scripts/            optimizar-imagenes.py
-fonts/              Big Shoulders (titulares) y Archivo (texto), licencia OFL, servidas desde aquí
+fonts/              Grenze (titulares) y Archivo (texto), licencia OFL, servidas desde aquí
 _headers            caché y cabeceras de seguridad para Cloudflare Pages
 ```
 
