@@ -16,10 +16,10 @@ const C = {
   road: '#F8F6F2',
   casing: '#D8CEC1',
   rail: '#CDC4B8',
-  b0: '#EEE9E1',
-  b1: '#E2D3C3',
-  label: '#5E574F',
-  halo: '#F6F2EC',
+  b0: '#F2EFEA',
+  b1: '#DFCDB9',
+  label: '#5A544D',
+  halo: '#F8F6F2',
 };
 
 const ROADS = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'street'];

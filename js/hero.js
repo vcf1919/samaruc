@@ -115,9 +115,9 @@ uniform float uDpr;
 uniform vec3 uNeedle;
 uniform float uShine;
 
-const vec3 PAPER = vec3(0.965, 0.949, 0.925);
+const vec3 PAPER = vec3(0.973, 0.965, 0.949);
 const vec3 VIOLET = vec3(0.357, 0.310, 0.639);
-const vec3 INK = vec3(0.075, 0.070, 0.066);
+const vec3 INK = vec3(0.059, 0.055, 0.051);
 
 float bayer2(vec2 a) { a = floor(a); return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -461,11 +461,24 @@ function gaussBlur(src, w, h, sigma) {
   return out;
 }
 
+/* Espera a que la foto del hero esté lista. Si falla (red, caché o un tamaño del srcset que no llega),
+   la vuelve a pedir sin srcset: primero la de 800 px y después la de 1200 px, con la caché saltada. */
 function imageReady(img) {
+  const base = (img.getAttribute('src') || '').replace(/-\d+\.webp.*$/, '');
+  const retries = base ? [`${base}-800.webp?r=1`, `${base}-1200.webp?r=2`] : [];
   return new Promise((resolve, reject) => {
-    if (img.complete && img.naturalWidth) return resolve();
-    img.addEventListener('load', () => resolve(), { once: true });
-    img.addEventListener('error', () => reject(new Error('hero image')), { once: true });
+    const ok = () => img.complete && img.naturalWidth > 0;
+    const retry = () => {
+      const next = retries.shift();
+      if (!next) return reject(new Error('hero image'));
+      img.removeAttribute('srcset');
+      img.removeAttribute('sizes');
+      img.src = next;
+    };
+    img.addEventListener('load', () => ok() && resolve());
+    img.addEventListener('error', retry);
+    if (ok()) resolve();
+    else if (img.complete) retry(); // ya había fallado antes de que llegara este script
   }).then(() => (img.decode ? img.decode().catch(() => {}) : null));
 }
 
@@ -783,9 +796,9 @@ function createFramesRenderer(stage, img, initialStep) {
   const b = ctx.createImageData(W, H);
   const A = a.data;
   const B = b.data;
-  const PAPER = [246, 242, 236];
+  const PAPER = [248, 246, 242];
   const VIO = [91, 79, 163];
-  const INK = [19, 18, 17];
+  const INK = [15, 14, 13];
   for (let i = 0; i < N; i++) {
     const j = i * 4;
     const tm = smooth(0.15, 0.85, md[j] / 255);

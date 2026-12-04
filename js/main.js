@@ -394,8 +394,8 @@ function initFooter() {
   if (!word || !motion || !hasGsap()) return;
   window.gsap.fromTo(
     word,
-    { '--w': '50%' },
-    { '--w': '100%', ease: 'none', scrollTrigger: { trigger: '.footer__word', start: 'top bottom', end: 'bottom bottom', scrub: 0.4 } }
+    { '--wg': 200 },
+    { '--wg': 900, ease: 'none', scrollTrigger: { trigger: '.footer__word', start: 'top bottom', end: 'bottom bottom', scrub: 0.4 } }
   );
 }
 
